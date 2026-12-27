@@ -36,15 +36,16 @@ public class UserService {
 
     @Value("${app.avatar.s3-bucket:blog-microservices-avatars-29shobhitsingh}")
     private String avatarS3Bucket;
-    private String avatarKey(Long id, String ext) {
-        return id + "." + ext;
-    }
     private final S3Client s3Client;
 
     public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, S3Client s3Client) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.s3Client = s3Client;
+    }
+
+    private String avatarKey(Long id, String ext) {
+        return id + "." + ext;
     }
 
     public UserDTO storeAvatar(Long id, MultipartFile file) {

@@ -8,7 +8,18 @@ public class PostCreatedEvent {
     private Long postId;
     private LocalDateTime createdAt;
 
+    public PostCreatedEvent() {
+    }
+    public PostCreatedEvent(Long userId) {
+        this.userId = userId;
+    }
 
+    public Long getUserId() {
+        return userId;
+    }
+    public void setUserId(Long userId) {
+        this.userId= userId;
+    }
     public String getTitle() {
         return title;
     }
@@ -26,18 +37,5 @@ public class PostCreatedEvent {
     }
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    public PostCreatedEvent() {
-    }
-    public PostCreatedEvent(Long userId) {
-        this.userId = userId;
-}
-
-    public Long getUserId() {
-        return userId;
-    }
-    public void setUserId(Long userId) {
-        this.userId= userId;
     }
 }
