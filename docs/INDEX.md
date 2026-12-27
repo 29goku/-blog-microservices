@@ -24,6 +24,9 @@
 
 ### I want to...
 
+**Learn AWS hands-on using this blog**
+→ Follow the [phased AWS engineering roadmap](AWS_LEARNING_ROADMAP.md), starting with the existing S3 avatar feature.
+
 **Get started immediately**
 → Read: `QUICK_START.md` (5 min)
 
@@ -366,4 +369,3 @@ Everything is ready to go.
 **Project Status:** ✅ Complete and Production-Ready  
 **Difficulty Level:** Beginner → Intermediate  
 **Time to Complete:** 4-6 hours
-

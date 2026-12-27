@@ -29,7 +29,6 @@ public class UserService {
 
     private final UserRepository userRepository;
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
-    private final S3Client s3Client=S3Client.create();
     private final PasswordEncoder passwordEncoder;
 
     private static final Set<String> ALLOWED_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
@@ -37,6 +36,16 @@ public class UserService {
 
     @Value("${app.avatar.s3-bucket:blog-microservices-avatars-29shobhitsingh}")
     private String avatarS3Bucket;
+    private String avatarKey(Long id, String ext) {
+        return id + "." + ext;
+    }
+    private final S3Client s3Client;
+
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, S3Client s3Client) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.s3Client = s3Client;
+    }
 
     public UserDTO storeAvatar(Long id, MultipartFile file) {
         User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
@@ -55,15 +64,17 @@ public class UserService {
             default -> throw new InvalidFileException("Unsupported file type: " + file.getContentType());
         };
         try {
+
             // Upload to S3 bucket
-            String key = id + "." + ext;
+            String key = avatarKey(id, ext);
+            s3Client.putObject(builder -> builder.bucket(avatarS3Bucket).key(key).contentType(file.getContentType()).build(),
+                    RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
             for (String e : List.of("jpg", "png", "gif", "webp")) {
                 if (!e.equals(ext)) {
-                    s3Client.deleteObject(builder -> builder.bucket(avatarS3Bucket).key(id + "." + e).build());
+                    s3Client.deleteObject(builder -> builder.bucket(avatarS3Bucket).key(avatarKey(id, e)).build());
                 }
             }
-            s3Client.putObject(builder -> builder.bucket(avatarS3Bucket).key(key).build(),
-                    RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+
         } catch (IOException e) {
             throw new RuntimeException("Failed to store avatar file", e);
         }
@@ -80,7 +91,7 @@ public class UserService {
       }
       for (String ext : List.of("jpg", "png", "gif", "webp")) {
           try {
-              return s3Client.getObject(builder -> builder.bucket(avatarS3Bucket).key(id + "." + ext).build());
+              return s3Client.getObject(builder -> builder.bucket(avatarS3Bucket).key(avatarKey(id,ext)).build());
           } catch (software.amazon.awssdk.services.s3.model.NoSuchKeyException ignored) {
 
           }
@@ -88,10 +99,7 @@ public class UserService {
       throw new UserNotFoundException("Avatar file missing for user with id: " + id);
   }
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
+
 
     public UserDTO createUser(UserDTO userDTO) {
         log.info("Creating user with username: {}", userDTO.getUsername());

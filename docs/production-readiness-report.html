@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Blog Microservices · Production readiness & next builds</title>
+  <link rel="stylesheet" href="packet-port.css">
+  <script defer src="packet-port.js"></script>
   <style>
     :root{color-scheme:light;--bg:#f6f8fa;--surface:#fff;--soft:#eef2f6;--ink:#1f2328;--muted:#526171;--line:#ccd5df;--accent:#0969da;--danger:#b42332;--warning:#865800;--good:#176b3b;--nav:242px}
     [data-theme="dark"]{color-scheme:dark;--bg:#0e1116;--surface:#161b22;--soft:#202833;--ink:#e6edf3;--muted:#acbac9;--line:#394656;--accent:#79b7ff;--danger:#ff929d;--warning:#edc46e;--good:#8cd7a8}
@@ -40,11 +42,19 @@
       <p class="note scope">This is a source-and-configuration review plus local build/lint checks. Live deployments, infrastructure health, exploitability, performance, and restore capability were not tested. Priorities are engineering judgments, not measured maturity scores.</p>
     </header>
 
-    <section id="playground">
-      <h2>Play the system, right here</h2>
-      <p>Drag a packet from the React client to a service, or choose a challenge. Switch to Break mode and click a dependency to take it offline. Watch requests, database writes, cache shortcuts, and asynchronous events move through the current implementation.</p>
-      <p><button id="fullscreen-playground" type="button">Expand playground to fullscreen</button> <a href="request-playground.html">Open in its own tab</a></p>
-      <iframe id="playground-frame" src="request-playground.html?embedded=1" title="Interactive microservices request playground" allow="fullscreen" style="width:100%;height:1250px;border:1px solid var(--line);border-radius:12px;background:#10151c" loading="eager"></iframe>
+    <section id="playground" class="port">
+      <header class="port-head"><div><h2>Packet Port</h2><p>A courier game inside your blog’s architecture.</p></div><button id="port-full" type="button">Expand map</button></header>
+      <div class="port-layout"><div class="port-water">
+        <div class="port-hud"><span id="port-cargo">Cargo: HTTP request</span><span id="port-score">0 deliveries</span></div>
+        <svg id="port-map" viewBox="0 0 900 515" tabindex="0" role="group" aria-label="Packet Port island map. Steer with arrows or WASD. Tap a dock to sail there."></svg>
+        <div class="port-helm"><span><kbd>WASD</kbd> / arrows to steer · tap a dock to sail</span><button type="button" id="port-hint">Show bearing</button></div>
+      </div><div class="port-orders">
+        <label for="port-job">Delivery contract</label><select id="port-job"><option value="read">01 · The cached story</option><option value="comment">02 · A comment in two places</option><option value="publish">03 · Publish an issue</option><option value="react">04 · The changing vote</option><option value="avatar">05 · Profile picture freight</option></select>
+        <div class="port-dots" id="port-dots" aria-hidden="true"></div><div id="port-live" aria-live="polite" aria-atomic="true"><h3 id="port-goal">Deliver the reader’s request</h3><p id="port-clue"></p><p id="port-message"></p></div>
+        <button type="button" id="port-next" hidden></button><div class="port-switches"><label><input id="port-storm" type="checkbox"> Kafka radio offline</label><button id="port-evict" type="button">Empty Redis cache</button><button id="port-sound" type="button" aria-pressed="false">Sound off</button></div>
+      </div></div>
+      <div class="port-ledger" id="port-ledger" aria-label="Simulated database and counters"></div>
+      <details class="port-log"><summary>Captain’s log &amp; station guide</summary><p>Local teaching model, not live traffic. One sailing leg groups an operation and its return. Blue wakes carry requests; amber wakes carry events. The game pauses between handoffs. Cached data persists between contracts until an eviction or expiry; finishing an event models one possible consumer ordering.</p><ol id="port-log"></ol><div id="port-guide"></div><p>Eureka supplies local service discovery (cloud deployments can use configured URLs). OpenTelemetry, Tempo, Prometheus and Grafana observe services; they are not business-request stops. <a href="../docker-compose.yml">Inspect infrastructure</a>.</p></details><noscript>Enable JavaScript to pilot the courier. The architecture section below is available without it.</noscript>
     </section>
 
     <section id="current">
@@ -58,7 +68,7 @@
 
     <section id="architecture">
       <h2>Architecture: breadth with tight coupling</h2>
-      <p><a href="#playground"><b>Play the architecture above</b></a> — launch requests directly on the map, break dependencies, replay events, and uncover the ownership gap.</p>
+      <p><a href="#playground"><b>Pilot Packet Port</b></a> to compare cached reads, carry a creation event, and see how a failed delivery affects stored counts.</p>
       <figure class="architecture"><div class="arch-row"><span class="node">React 19 · TypeScript · Vite</span></div><div class="arrow">HTTP / API proxy</div><div class="arch-row"><span class="node">Spring Cloud Gateway · JWT · request tracking</span></div><div class="arrow">Routes to five domain services</div><div class="arch-row"><span class="node">Users</span><span class="node">Posts</span><span class="node">Comments</span><span class="node">Reactions</span><span class="node">Tags</span></div><div class="arrow">Shared database · synchronous Feign calls · asynchronous creation events</div><div class="arch-row"><span class="node">PostgreSQL · main_db</span><span class="node">Redis · post cache</span><span class="node">Kafka · counters</span><span class="node">S3 · avatars</span></div><div class="arch-row"><span class="node">Eureka · local discovery</span><span class="node">OTel / Prometheus / Tempo / Grafana</span></div><figcaption>Diagram describes the checked code and local configuration. It does not assert every dependency is deployed or healthy.</figcaption></figure>
       <h3>Where the boundaries weaken</h3><ul><li><b>Independent processes, shared data infrastructure:</b> services use the same database and broadly shared credentials. Begin with per-service schemas and least-privilege DB users; separate databases only when isolation or operations require them.</li><li><b>Read fan-out:</b> a cold post list makes approximately two outgoing enrichment calls per post (user and tags). Comment reads can call the post service, which then calls user and tag services. Latency and failure domains compound.</li><li><b>Build-time coupling:</b> <code>post-service/pom.xml:89–94</code> declares a compile dependency on the tag-service application artifact. Replace it with local/generated contract DTOs, not another deployable service jar.</li><li><b>Operational spread:</b> Compose, raw Kubernetes, Helm, Render, Railway, and Vercel create configuration drift. Choose one production path and keep other targets explicitly development-oriented.</li></ul>
       <p><b>Architecture recommendation:</b> harden the current services before adding more. For a small team and modest blog traffic, a modular monolith is also a reasonable future simplification if distributed operation costs outweigh the benefits. Neither more services nor a config server should precede ownership, tests, and durable data.</p>
@@ -126,11 +136,6 @@
     <footer><b>Bottom line:</b> keep the engineering ambition, but make the next increment small and provable. Secure ownership → dependable data → reader/author workflow → operated beta.<br>Blog Microservices · Source review dated 27 December 2026 · Embedded playground uses adjacent local HTML/CSS/JavaScript files; no backend calls.</footer>
   </main>
   <script>
-    document.querySelector('#fullscreen-playground').addEventListener('click', async () => {
-      const frame = document.querySelector('#playground-frame');
-      try { if (frame.requestFullscreen) await frame.requestFullscreen(); else frame.scrollIntoView({ behavior: 'smooth' }); }
-      catch { frame.scrollIntoView({ behavior: 'smooth' }); }
-    });
     const themeButton = document.querySelector('#theme');
     themeButton.addEventListener('click', () => {
       const dark = document.documentElement.dataset.theme !== 'dark';

@@ -82,12 +82,13 @@ public class UserController {
     @GetMapping("/{id}/avatar")
     public ResponseEntity<byte[]> getAvatar(@PathVariable Long id)
             throws IOException {
-        var object = userService.getAvatarPath(id);
+        try (var object = userService.getAvatarPath(id)) {
         String contentType = object.response().contentType();
         byte[] bytes = object.readAllBytes();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(contentType != null ? contentType : "application/octet-stream"))
                 .body(bytes);
+        }
     }
 
 }
