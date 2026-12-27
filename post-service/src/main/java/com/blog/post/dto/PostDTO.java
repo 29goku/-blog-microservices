@@ -22,6 +22,10 @@ public class PostDTO {
 
   private Integer commentCount;
 
+  private Integer likeCount;
+
+  private Integer dislikeCount;
+
   private List<TagDTO> tagList;
 
   private LocalDateTime createdAt;
@@ -80,6 +84,22 @@ public class PostDTO {
 
   public void setCommentCount(Integer commentCount) {
     this.commentCount = commentCount;
+  }
+
+  public Integer getLikeCount() {
+    return likeCount;
+  }
+
+  public void setLikeCount(Integer likeCount) {
+    this.likeCount = likeCount;
+  }
+
+  public Integer getDislikeCount() {
+    return dislikeCount;
+  }
+
+  public void setDislikeCount(Integer dislikeCount) {
+    this.dislikeCount = dislikeCount;
   }
 
   public LocalDateTime getCreatedAt() {

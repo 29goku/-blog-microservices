@@ -6,9 +6,11 @@ import com.blog.likedislike.dto.LikeDislikeCountDTO;
 import com.blog.likedislike.dto.LikeDislikeDTO;
 import com.blog.likedislike.entity.LikeDislike;
 import com.blog.likedislike.enums.LikeDislikeType;
+import com.blog.likedislike.event.LikeDislikeChangedEvent;
 import com.blog.likedislike.repository.LikeDislikeRepository;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -17,14 +19,25 @@ public class LikeDislikeService {
   private final PostServiceClient postServiceClient;
   private final UserServiceClient userServiceClient;
   private final LikeDislikeRepository likeDislikeRepository;
+  private final KafkaTemplate<String, Object> kafkaTemplate;
 
   public LikeDislikeService(
       PostServiceClient postServiceClient,
       UserServiceClient userServiceClient,
-      LikeDislikeRepository likeDislikeRepository) {
+      LikeDislikeRepository likeDislikeRepository,
+      KafkaTemplate<String, Object> kafkaTemplate) {
     this.postServiceClient = postServiceClient;
     this.userServiceClient = userServiceClient;
     this.likeDislikeRepository = likeDislikeRepository;
+    this.kafkaTemplate = kafkaTemplate;
+  }
+
+  private void publishLikeDislikeChanged(Long postId) {
+    LikeDislikeCountDTO counts = getLikeDislikeCount(postId);
+    LikeDislikeChangedEvent event =
+        new LikeDislikeChangedEvent(
+            postId, counts.getLikeCount().intValue(), counts.getDislikeCount().intValue());
+    kafkaTemplate.send("like-dislike-changed", postId.toString(), event);
   }
 
   public LikeDislikeDTO createOrToggleLikeDislike(LikeDislikeDTO likeDislikeDTO) {
@@ -42,10 +55,12 @@ public class LikeDislikeService {
       LikeDislike likeDislike = existing.get();
       if (likeDislike.getLikeDislikeType() == likeDislikeDTO.getLikeDislikeType()) {
         likeDislikeRepository.deleteById(likeDislike.getId());
+        publishLikeDislikeChanged(likeDislikeDTO.getPostId());
         return null;
       } else {
         likeDislike.setLikeDislikeType(likeDislikeDTO.getLikeDislikeType());
         LikeDislike updated = likeDislikeRepository.save(likeDislike);
+        publishLikeDislikeChanged(updated.getPostId());
         return mapToDTO(updated);
       }
     } else {
@@ -55,6 +70,7 @@ public class LikeDislikeService {
               likeDislikeDTO.getPostId(),
               likeDislikeDTO.getLikeDislikeType());
       LikeDislike saved = likeDislikeRepository.save(newLikeDislike);
+      publishLikeDislikeChanged(saved.getPostId());
       return mapToDTO(saved);
     }
   }
@@ -82,9 +98,11 @@ public class LikeDislikeService {
   }
 
   public void deleteLikeDislike(Long id) {
-    if (!likeDislikeRepository.existsById(id)) {
-      throw new RuntimeException("Like Dislike not found");
-    }
+    LikeDislike likeDislike =
+        likeDislikeRepository
+            .findById(id)
+            .orElseThrow(() -> new RuntimeException("Like Dislike not found"));
     likeDislikeRepository.deleteById(id);
+    publishLikeDislikeChanged(likeDislike.getPostId());
   }
 }

@@ -20,6 +20,11 @@ public class Post {
   @Column(nullable = false, columnDefinition = "INTEGER DEFAULT 0")
   private Integer commentCount = 0;
 
+  @Column(nullable = false, columnDefinition = "INTEGER DEFAULT 0")
+  private Integer likeCount = 0;
+
+  @Column(nullable = false, columnDefinition = "INTEGER DEFAULT 0")
+  private Integer dislikeCount = 0;
 
   @Column(nullable = false, columnDefinition = "TEXT")
   private String content;
@@ -118,6 +123,22 @@ public class Post {
   }
   public Integer getCommentCount() {
     return commentCount;
+  }
+
+  public Integer getLikeCount() {
+    return likeCount;
+  }
+
+  public void setLikeCount(Integer likeCount) {
+    this.likeCount = likeCount;
+  }
+
+  public Integer getDislikeCount() {
+    return dislikeCount;
+  }
+
+  public void setDislikeCount(Integer dislikeCount) {
+    this.dislikeCount = dislikeCount;
   }
 
   @PrePersist

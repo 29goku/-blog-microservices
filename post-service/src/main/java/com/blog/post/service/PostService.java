@@ -166,6 +166,8 @@ public class PostService {
         dto.setContent(post.getContent());
         dto.setTags(post.getTags());
         dto.setCommentCount(post.getCommentCount());
+        dto.setLikeCount(post.getLikeCount());
+        dto.setDislikeCount(post.getDislikeCount());
         dto.setCreatedAt(post.getCreatedAt());
         dto.setUpdatedAt(post.getUpdatedAt());
         dto.setUser(user);
