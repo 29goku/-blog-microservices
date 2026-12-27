@@ -34,7 +34,7 @@ public class UserService {
     private static final Set<String> ALLOWED_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
     private static final long MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 
-    @Value("${app.avatar.s3-bucket:blog-microservices-avatars-29shobhitsingh}")
+    @Value("${app.avatar.s3-bucket}")
     private String avatarS3Bucket;
     private final S3Client s3Client;
 

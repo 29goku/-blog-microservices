@@ -12,7 +12,8 @@
 - [x] Verified by inspection: `UserService.storeAvatar` now sets `.contentType(file.getContentType())` on the S3 upload request.
 - [x] Verified by inspection: `S3Config` has `@Configuration` and its `@Bean` method returns `S3Client.create()`.
 - [x] Verified by inspection: `UserService` receives `S3Client` in its constructor and assigns it to the final field; the service no longer creates its own client.
-- [ ] **Next: remove the duplicate bucket default from `UserService`’s `@Value`.** `application.yml` already maps `app.avatar.s3-bucket` to `AVATAR_S3_BUCKET` with a fallback. Let Java reference only the property name.
+- [x] Verified by inspection: `UserService` references only `${app.avatar.s3-bucket}`; `application.yml` supplies the environment variable and fallback.
+- [ ] **Next: write the sandbox schema change** in `scripts/sql/add-avatar-object-key.sql`: add a nullable `TEXT` column named `avatar_object_key` to `users`. Writing the script and applying it to the sandbox are separate checkpoints.
 
 **How to resume:** ask “Continue AWS Phase 1.” Check the method above before giving the next hint. After each reviewed edit, move the checkpoint forward by one step. The list below is the plan, not a batch of assignments.
 
