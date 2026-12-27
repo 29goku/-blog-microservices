@@ -198,7 +198,7 @@ Defined in `render.yaml` (Render Blueprint). Deploys 7 Docker-based web services
 render blueprint launch render.yaml
 ```
 
-On Render, `EUREKA_CLIENT_ENABLED=false` is injected automatically. Services resolve each other via direct HTTPS URLs set as environment variables.
+On Render, `EUREKA_CLIENT_ENABLED=false` is injected automatically. Services resolve each other via direct HTTPS URLs set as environment variables. The Blueprint shares a generated `JWT_SECRET` between the gateway and user service through the `blog-jwt` environment group; the post service receives its tag-service URL explicitly.
 
 | Service | Live URL |
 |---------|----------|
@@ -235,6 +235,7 @@ Each backend service reads the following env vars (with local defaults shown):
 | `DB_USERNAME` | `postgres` | DB username |
 | `DB_PASSWORD` | `postgres` | DB password |
 | `DATABASE_URL` | — | Full Render postgres:// URL (auto-parsed) |
+| `JWT_SECRET` | development-only fallback | JWT signing/verification secret; Render generates and shares a production value via `blog-jwt` |
 | `EUREKA_CLIENT_ENABLED` | `true` | Set `false` on Render/cloud |
 | `USER_SERVICE_URL` | `lb://user-service` | Feign target (use HTTPS URL on cloud) |
 | `POST_SERVICE_URL` | `lb://post-service` | Feign target |

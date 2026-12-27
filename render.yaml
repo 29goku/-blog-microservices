@@ -1,3 +1,9 @@
+envVarGroups:
+  - name: blog-jwt
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+
 databases:
   - name: main-db
     databaseName: main_db
@@ -49,6 +55,7 @@ services:
         value: https://like-dislike-service.onrender.com
       - key: TAG_SERVICE_URL
         value: https://tag-service-d5s9.onrender.com
+      - fromGroup: blog-jwt
 
   # ─────────────────────────────────────────
   # User Service
@@ -89,6 +96,7 @@ services:
         value: "false"
       - key: EUREKA_FETCH
         value: "false"
+      - fromGroup: blog-jwt
 
   # ─────────────────────────────────────────
   # Post Service
@@ -131,6 +139,8 @@ services:
         value: "false"
       - key: USER_SERVICE_URL
         value: https://user-service-gntw.onrender.com
+      - key: TAG_SERVICE_URL
+        value: https://tag-service-d5s9.onrender.com
 
   # ─────────────────────────────────────────
   # Comment Service
