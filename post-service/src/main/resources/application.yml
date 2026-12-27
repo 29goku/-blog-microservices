@@ -27,6 +27,7 @@ spring:
   cache:
     type: redis
 
+
 server:
   port: ${PORT:8082}
 
@@ -51,6 +52,37 @@ feign:
         logger-level: full
 
 resilience4j:
+  retry:
+    instances:
+      post-service:
+        maxAttempts: 3
+        waitDuration: 500ms
+        retryExceptions:
+          - java.io.IOException
+          - feign.FeignException
+      user-service:
+        maxAttempts: 3
+        waitDuration: 500ms
+        retryExceptions:
+          - java.io.IOException
+          - feign.FeignException
+      tag-service:
+        maxAttempts: 3
+        waitDuration: 500ms
+        retryExceptions:
+          - java.io.IOException
+          - feign.FeignException
+  bulkhead:
+    instances:
+      post-service:
+        maxConcurrentCalls: 10
+        maxWaitDuration: 0
+      user-service:
+        maxConcurrentCalls: 10
+        maxWaitDuration: 0
+      tag-service:
+        maxConcurrentCalls: 10
+        maxWaitDuration: 0
   circuitbreaker:
     instances:
       post-service:

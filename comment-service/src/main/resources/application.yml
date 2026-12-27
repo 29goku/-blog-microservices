@@ -21,6 +21,7 @@ spring:
     template:
       observation-enabled: true
 
+
 server:
   port: ${PORT:8083}
 
@@ -44,6 +45,28 @@ feign:
         logger-level: full
 
 resilience4j:
+  retry:
+    instances:
+      user-service:
+        maxAttempts: 3
+        waitDuration: 500ms
+        retryExceptions:
+          - java.io.IOException
+          - feign.FeignException
+      post-service:
+        maxAttempts: 3
+        waitDuration: 500ms
+        retryExceptions:
+          - java.io.IOException
+          - feign.FeignException
+  bulkhead:
+    instances:
+      user-service:
+        maxConcurrentCalls: 10
+        maxWaitDuration: 0
+      post-service:
+        maxConcurrentCalls: 10
+        maxWaitDuration: 0
   circuitbreaker:
     instances:
       user-service:
