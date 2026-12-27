@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark"><title>Packet Quest · Blog Microservices</title>
+  <link rel="stylesheet" href="request-playground.css">
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to playground</a>
+  <header class="top"><a href="production-readiness-report.html">Back to engineering report</a><span>Local simulation · no backend calls</span><button id="reset" type="button">Reset lab</button></header>
+  <main>
+    <div class="intro"><div><h1>Packet Quest</h1><p>Play your way through the blog’s microservices. Send a request. Follow the packet. Discover what happens behind the screen.</p></div><div class="progress"><b id="discoveries">0 / 6 discoveries</b><span>Learn by running experiments</span><progress id="learning" max="6" value="0" aria-label="Discoveries completed"></progress></div></div>
+    <div class="lab" id="workspace">
+      <aside class="controls" aria-label="Mission controls">
+        <h2>Choose your mission</h2>
+        <div id="missions" class="missions" role="group" aria-label="Request missions"></div>
+        <h2>Change the conditions</h2>
+        <label class="field">Identity<select id="identity"><option value="alice">Alice · valid JWT</option><option value="bob">Bob · another user’s JWT</option><option value="anonymous">Visitor · no token</option></select></label>
+        <label class="field">Dependency failure<select id="failure"><option value="none">All dependencies available</option><option value="redis">Redis offline</option><option value="kafka">Kafka offline</option><option value="user">User service offline</option><option value="db">PostgreSQL offline</option></select></label>
+        <label class="field">Discovery mode<select id="discovery"><option value="local">Local · Eureka lookup</option><option value="cloud">Cloud · configured URLs</option></select></label>
+        <label class="check"><input id="warm" type="checkbox"> Start with a cached post</label>
+        <label class="field">Playback speed<select id="speed"><option value="0.65">Slow · explain every hop</option><option value="1" selected>Normal</option><option value="2">Fast</option><option value="5">Turbo</option></select></label>
+        <p class="hint">Try reading twice. Then publish with Kafka offline. Finally, let Bob edit Alice’s post.</p>
+      </aside>
+      <section class="arena" aria-label="Animated system map">
+        <div class="arena-top"><div><h2 id="mission-title">Read a post</h2><code id="endpoint">GET /api/posts/1</code></div><span id="run-state" class="state">Ready to launch</span></div>
+        <div class="map-tools"><div class="mode-buttons" role="group" aria-label="Map interaction mode"><button id="mode-send" type="button" aria-pressed="true">Send mode</button><button id="mode-break" type="button" aria-pressed="false">Break mode</button><button id="mode-inspect" type="button" aria-pressed="false">Inspect mode</button></div><p id="map-instruction">Click a service to launch. Or drag the packet from React to a service.</p></div>
+        <div class="map-scroll"><div class="map" id="map">
+          <svg id="network" viewBox="0 0 1100 630" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="currentColor"/></marker></defs><g id="base-edges"></g><g id="trails"></g><path id="active-path"/><circle id="packet-halo" r="15"/><circle id="packet" r="6"/></svg>
+          <span class="lane edge-lane">Client & edge</span><span class="lane service-lane">Domain services</span><span class="lane data-lane">Data & infrastructure</span>
+          <div id="nodes"></div>
+          <button id="drag-packet" type="button" aria-label="Drag this request packet from React to a service, or press Enter to launch" title="Drag me to a service"><span></span></button>
+        </div></div>
+        <div class="legend"><span><i class="http"></i> HTTP / Feign</span><span><i class="database"></i> Database / storage</span><span><i class="event"></i> Kafka / Pub/Sub</span><span><i class="response"></i> Response</span><span><i class="fault"></i> Failure / gap</span></div>
+        <div class="transport"><button id="launch" class="primary" type="button">Launch request</button><button id="pause" type="button" disabled>Pause</button><button id="step" type="button">Next hop</button><button id="replay" type="button">Replay mission</button><button id="clear-cache" type="button">Evict cache</button><button id="duplicate-event" type="button" disabled>Deliver event again</button><span id="step-count">0 hops</span></div>
+        <div class="explanation" role="status" aria-live="polite" aria-atomic="true"><span id="step-kind">YOUR MOVE</span><h3 id="step-title">Send your first packet</h3><p id="step-description">Launch the request to see the full journey, or use Next hop to advance at your own pace. Select any system component to inspect its role and source code.</p><code id="payload">{ postId: 1, author: "Alice" }</code></div>
+      </section>
+      <aside class="inspector" aria-label="Component inspector and simulated state">
+        <h2>Inside the component</h2><div id="component-detail"></div>
+        <h2>Simulated data</h2><dl id="world"></dl>
+        <p class="hint">These are illustrative in-memory values, not your database. A reset clears them.</p>
+        <h2>Discoveries</h2><ul id="badges" class="badges"></ul>
+      </aside>
+    </div>
+    <section class="challenge-section"><h2>Choose an experiment</h2><p>Each challenge changes the lab conditions and gives you something concrete to discover.</p><div id="challenges" class="challenges"></div><p id="challenge-result" role="status" aria-live="polite">Pick a challenge or explore freely. Your discoveries stay until you reset the lab.</p></section>
+    <section class="trace-section"><div class="trace-head"><div><h2>Request flight recorder</h2><p>Every completed hop is recorded here. Click one to revisit its explanation.</p></div><button id="export" type="button">Download trace</button></div><ol id="trace" class="trace"><li class="trace-empty">Your request’s story starts when you launch.</li></ol></section>
+    <details class="model-notes"><summary>How this simulation relates to the actual code</summary><p>This is an educational model of the reviewed repository, not a live request tracker. It assumes the services boot and required configuration is supplied; the review documents Kafka property and deployment wiring gaps. Each mission represents one resource, not full-list fan-out.</p><p>Eureka is shown as a lookup to teach local service resolution. Real clients cache discovery information; it is not necessarily a fresh network call per request. Cloud mode uses configured URLs. Dashed observability routes represent configured infrastructure, not verified telemetry delivery.</p><p>HTTP responses and Kafka consumers run independently. This player chooses one readable ordering; it does not imply consumers always execute after the response. Redis Pub/Sub eviction is asynchronous and lossy; cached data can be stale until eviction or the 60-second TTL.</p><p>Failure outcomes are illustrative. Actual exception handling, asynchronous producer completion, and circuit-breaker/fallback wiring can change HTTP outcomes. The simulator deliberately makes these uncertainties explicit instead of claiming they have been runtime-tested. No “fixed architecture” is silently added.</p><p>Sources: PostService, CommentService, LikeDislikeService, TagService, UserService, JwtAuthFilter, creation-event listeners, Redis invalidation configuration, application configuration, and the production-readiness report. Sample users, posts, JWT labels, and timing are synthetic. No real secrets or user data are used.</p></details>
+    <footer>Explore the system, then improve it. <a href="production-readiness-report.html#roadmap">Read the production build roadmap</a>. Keyboard: Space to play/pause, N for next hop (outside form controls). Reduced-motion preferences are respected.</footer>
+  </main>
+  <script src="request-playground.js"></script>
+</body>
+</html>

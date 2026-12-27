@@ -25,7 +25,7 @@
     <div class="brand">Blog Microservices<br>Engineering review</div>
     <p>Current state → production gaps → next builds</p>
     <nav aria-label="Contents">
-      <a href="#verdict">Executive verdict</a><a href="#current">What exists today</a><a href="#architecture">Architecture</a><a href="#gaps">Production gaps</a><a href="#roadmap">Build roadmap</a><a href="#features">Product opportunities</a><a href="#release">Release gates</a><a href="#verification">Verification & scope</a>
+      <a href="#playground">Play the system</a><a href="#verdict">Executive verdict</a><a href="#current">What exists today</a><a href="#architecture">Architecture</a><a href="#gaps">Production gaps</a><a href="#roadmap">Build roadmap</a><a href="#features">Product opportunities</a><a href="#release">Release gates</a><a href="#verification">Verification & scope</a>
     </nav>
     <div class="actions"><button id="theme" type="button" aria-pressed="false">Dark theme</button><button id="print" type="button">Print / save PDF</button></div>
     <small>Reviewed 27 December 2026<br>Goal: real-user production<br>Evidence: current working tree</small>
@@ -40,6 +40,13 @@
       <p class="note scope">This is a source-and-configuration review plus local build/lint checks. Live deployments, infrastructure health, exploitability, performance, and restore capability were not tested. Priorities are engineering judgments, not measured maturity scores.</p>
     </header>
 
+    <section id="playground">
+      <h2>Play the system, right here</h2>
+      <p>Drag a packet from the React client to a service, or choose a challenge. Switch to Break mode and click a dependency to take it offline. Watch requests, database writes, cache shortcuts, and asynchronous events move through the current implementation.</p>
+      <p><button id="fullscreen-playground" type="button">Expand playground to fullscreen</button> <a href="request-playground.html">Open in its own tab</a></p>
+      <iframe id="playground-frame" src="request-playground.html?embedded=1" title="Interactive microservices request playground" allow="fullscreen" style="width:100%;height:1250px;border:1px solid var(--line);border-radius:12px;background:#10151c" loading="eager"></iframe>
+    </section>
+
     <section id="current">
       <h2>What exists today</h2>
       <div class="split"><div><h3 class="good">A useful foundation</h3><ul><li><b>Accounts:</b> registration, JWT login, BCrypt password hashing, profile CRUD, S3-backed avatar handling.</li><li><b>Publishing:</b> post CRUD, title search, user enrichment, free-text tags plus structured tag associations.</li><li><b>Community:</b> comment CRUD, per-post reactions and counts, tag management.</li><li><b>Distributed mechanics:</b> Feign calls, circuit-breaker annotations/config, Kafka creation events, event-driven counters, Redis reads and invalidation.</li><li><b>Operations scaffolding:</b> Actuator, Prometheus, OTel/Tempo/Grafana, Compose, Kubernetes, Helm, and cloud deployment configuration.</li></ul></div><div><h3>What the user experience still lacks</h3><ul><li>Visitors encounter a login screen rather than a public reading experience, despite several read APIs being public.</li><li>No route-based public post pages, stable slugs, draft/publish lifecycle, or reader search interface appears in the inspected main app.</li><li>Users, tags, authoring, and a request-flow debugger share the everyday interface without a mature role boundary.</li><li>Lists load whole collections; post rendering preloads comments for every post.</li><li>Account recovery, email verification, moderation, and abuse controls need dedicated workflows.</li></ul></div></div>
@@ -51,6 +58,7 @@
 
     <section id="architecture">
       <h2>Architecture: breadth with tight coupling</h2>
+      <p><a href="#playground"><b>Play the architecture above</b></a> — launch requests directly on the map, break dependencies, replay events, and uncover the ownership gap.</p>
       <figure class="architecture"><div class="arch-row"><span class="node">React 19 · TypeScript · Vite</span></div><div class="arrow">HTTP / API proxy</div><div class="arch-row"><span class="node">Spring Cloud Gateway · JWT · request tracking</span></div><div class="arrow">Routes to five domain services</div><div class="arch-row"><span class="node">Users</span><span class="node">Posts</span><span class="node">Comments</span><span class="node">Reactions</span><span class="node">Tags</span></div><div class="arrow">Shared database · synchronous Feign calls · asynchronous creation events</div><div class="arch-row"><span class="node">PostgreSQL · main_db</span><span class="node">Redis · post cache</span><span class="node">Kafka · counters</span><span class="node">S3 · avatars</span></div><div class="arch-row"><span class="node">Eureka · local discovery</span><span class="node">OTel / Prometheus / Tempo / Grafana</span></div><figcaption>Diagram describes the checked code and local configuration. It does not assert every dependency is deployed or healthy.</figcaption></figure>
       <h3>Where the boundaries weaken</h3><ul><li><b>Independent processes, shared data infrastructure:</b> services use the same database and broadly shared credentials. Begin with per-service schemas and least-privilege DB users; separate databases only when isolation or operations require them.</li><li><b>Read fan-out:</b> a cold post list makes approximately two outgoing enrichment calls per post (user and tags). Comment reads can call the post service, which then calls user and tag services. Latency and failure domains compound.</li><li><b>Build-time coupling:</b> <code>post-service/pom.xml:89–94</code> declares a compile dependency on the tag-service application artifact. Replace it with local/generated contract DTOs, not another deployable service jar.</li><li><b>Operational spread:</b> Compose, raw Kubernetes, Helm, Render, Railway, and Vercel create configuration drift. Choose one production path and keep other targets explicitly development-oriented.</li></ul>
       <p><b>Architecture recommendation:</b> harden the current services before adding more. For a small team and modest blog traffic, a modular monolith is also a reasonable future simplification if distributed operation costs outweigh the benefits. Neither more services nor a config server should precede ownership, tests, and durable data.</p>
@@ -115,9 +123,14 @@
       <h3>Not established by this review</h3><ul><li>Whether the advertised Render/Vercel deployments are reachable, current, healthy, or use additional environment overrides.</li><li>Actual database schema/constraints, data volumes, secret values, AWS permissions, backup jobs, or live network exposure.</li><li>Runtime circuit-breaker/fallback operation, Kafka/Redis availability, distributed trace delivery, throughput, latency, or security exploit reproduction.</li><li>Dependency vulnerability status: no CVE scan was run. Spring Boot 3.3.0 / Cloud 2023.0.3 are pinned; assess a supported upgrade together with regression tests.</li></ul>
       <p class="note">The working tree already contained edits to Helm Grafana configuration. They were treated as current work, not overwritten. This report adds analysis only; its recommendations have not been implemented.</p>
     </section>
-    <footer><b>Bottom line:</b> keep the engineering ambition, but make the next increment small and provable. Secure ownership → dependable data → reader/author workflow → operated beta.<br>Blog Microservices · Source review dated 27 December 2026 · Self-contained HTML with no external assets or network calls.</footer>
+    <footer><b>Bottom line:</b> keep the engineering ambition, but make the next increment small and provable. Secure ownership → dependable data → reader/author workflow → operated beta.<br>Blog Microservices · Source review dated 27 December 2026 · Embedded playground uses adjacent local HTML/CSS/JavaScript files; no backend calls.</footer>
   </main>
   <script>
+    document.querySelector('#fullscreen-playground').addEventListener('click', async () => {
+      const frame = document.querySelector('#playground-frame');
+      try { if (frame.requestFullscreen) await frame.requestFullscreen(); else frame.scrollIntoView({ behavior: 'smooth' }); }
+      catch { frame.scrollIntoView({ behavior: 'smooth' }); }
+    });
     const themeButton = document.querySelector('#theme');
     themeButton.addEventListener('click', () => {
       const dark = document.documentElement.dataset.theme !== 'dark';
