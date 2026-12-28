@@ -10,6 +10,7 @@ import com.blog.user.repository.UserRepository;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -19,10 +20,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
+import static jdk.jfr.internal.Logger.log;
 
 @Service
 public class UserService {
@@ -48,8 +51,16 @@ public class UserService {
         return id + "." + ext;
     }
 
+    private String newAvatarKey(Long id, String ext) {
+        return "avatars/" + id + "/" + UUID.randomUUID() + "." + ext;
+    }
+
     public UserDTO storeAvatar(Long id, MultipartFile file) {
         User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
+
+        String previousAvatarKey = user.getAvatarObjectKey();
+
+        boolean hadLegacyAvatar=previousAvatarKey==null && user.getAvatarUrl() != null;
         if (!ALLOWED_TYPES.contains(file.getContentType())) {
             throw new InvalidFileException("Invalid file type. Allowed types are: " + ALLOWED_TYPES);
         }
@@ -67,39 +78,52 @@ public class UserService {
         try {
 
             // Upload to S3 bucket
-            String key = avatarKey(id, ext);
+            String key = newAvatarKey(id, ext);
             s3Client.putObject(builder -> builder.bucket(avatarS3Bucket).key(key).contentType(file.getContentType()).build(),
                     RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
-            for (String e : List.of("jpg", "png", "gif", "webp")) {
-                if (!e.equals(ext)) {
-                    s3Client.deleteObject(builder -> builder.bucket(avatarS3Bucket).key(avatarKey(id, e)).build());
-                }
-            }
+            user.setAvatarObjectKey(key);
 
         } catch (IOException e) {
             throw new RuntimeException("Failed to store avatar file", e);
         }
+        log.info("setAvatarUrl {}", hadLegacyAvatar);
         user.setAvatarUrl("/api/users/" + id + "/avatar");
         User saved = userRepository.save(user);
+        //clean
+        if (previousAvatarKey != null && !previousAvatarKey.equals(user.getAvatarObjectKey())) {
+            try {
+                s3Client.deleteObject(builder -> builder.bucket(avatarS3Bucket).key(previousAvatarKey).build());
+                log.info("Deleted previous avatar from S3 for user id: {}", id);
+            } catch (SdkException e) {
+                log.warn("Avatar saved, but cleanup failed for user {} and key {}", id, previousAvatarKey, e);
+            }
+
+        }
+
         log.info("Avatar stored successfully for user id: {}", id);
         return mapToDTO(saved);
     }
-  public ResponseInputStream<GetObjectResponse> getAvatarPath(Long id) {
-      User user = userRepository.findById(id)
-              .orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
-      if (user.getAvatarUrl() == null) {
-          throw new UserNotFoundException("Avatar not found for user with id: " + id);
-      }
-      for (String ext : List.of("jpg", "png", "gif", "webp")) {
-          try {
-              return s3Client.getObject(builder -> builder.bucket(avatarS3Bucket).key(avatarKey(id,ext)).build());
-          } catch (software.amazon.awssdk.services.s3.model.NoSuchKeyException ignored) {
 
-          }
-      }
-      throw new UserNotFoundException("Avatar file missing for user with id: " + id);
-  }
+    public ResponseInputStream<GetObjectResponse> getAvatarPath(Long id) {
 
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
+        if (user.getAvatarObjectKey() != null) {
+            return s3Client.getObject(builder -> builder.bucket(avatarS3Bucket).key(user.getAvatarObjectKey()).build());
+        }
+        if (user.getAvatarUrl() == null) {
+            throw new UserNotFoundException("Avatar not found for user with id: " + id);
+        }
+        for (String ext : List.of("jpg", "png", "gif", "webp")) {
+            try {
+                return s3Client.getObject(builder -> builder.bucket(avatarS3Bucket).key(avatarKey(id, ext)).build());
+            } catch (software.amazon.awssdk.services.s3.model.NoSuchKeyException ignored) {
+
+            }
+        }
+        throw new UserNotFoundException("Avatar file missing for user with id: " + id);
+    }
 
 
     public UserDTO createUser(UserDTO userDTO) {

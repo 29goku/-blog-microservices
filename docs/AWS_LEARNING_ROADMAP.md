@@ -13,7 +13,16 @@
 - [x] Verified by inspection: `S3Config` has `@Configuration` and its `@Bean` method returns `S3Client.create()`.
 - [x] Verified by inspection: `UserService` receives `S3Client` in its constructor and assigns it to the final field; the service no longer creates its own client.
 - [x] Verified by inspection: `UserService` references only `${app.avatar.s3-bucket}`; `application.yml` supplies the environment variable and fallback.
-- [ ] **Next: write the sandbox schema change** in `scripts/sql/add-avatar-object-key.sql`: add a nullable `TEXT` column named `avatar_object_key` to `users`. Writing the script and applying it to the sandbox are separate checkpoints.
+- [x] Verified by inspection: `User.avatarObjectKey` is a private `String` mapped to `avatar_object_key`; `avatarUrl` is still present.
+- [x] Reviewed the SQL: it adds nullable `avatar_object_key TEXT` to `users` with no default. Sandbox application is not verified. `getAvatarObjectKey()` returns the field and the setter assigns it, but also returns its input.
+- [x] Verified by inspection: `setAvatarObjectKey` now returns `void` and assigns the field.
+- [x] Verified by inspection: `getAvatarPath` uses the stored object key when present and retains the avatar URL check and extension loop for older profiles.
+- [x] Verified by inspection: `newAvatarKey` calls `UUID.randomUUID()` per invocation and returns `avatars/{id}/{UUID}.{ext}`. The legacy helper remains intact.
+- [x] Verified by inspection: `storeAvatar` generates one new key, uploads to it, assigns the same key before the repository save, keeps the profile URL stable, and no longer deletes old objects during upload.
+- [x] Verified by inspection: `storeAvatar` captures `previousAvatarKey` immediately after loading the user, before the new upload or key assignment.
+- [x] Step 13b verified by inspection: after `save`, the guard compares `previousAvatarKey` with the new key already assigned to `user`; only the old key is deleted, and an SDK cleanup failure is logged without a second lookup.
+- [x] Step 13c verified by inspection: `storeAvatar` captures `hadLegacyAvatar` from the original URL and key before either is changed.
+- [ ] **Next (13d): clean up legacy keys after a successful save.** Add an `else if (hadLegacyAvatar)` to the existing cleanup block. For each supported legacy extension, delete only `avatarKey(id, extension)`; catch and log `SdkException` per key so cleanup does not fail the upload.
 
 **How to resume:** ask “Continue AWS Phase 1.” Check the method above before giving the next hint. After each reviewed edit, move the checkpoint forward by one step. The list below is the plan, not a batch of assignments.
 
