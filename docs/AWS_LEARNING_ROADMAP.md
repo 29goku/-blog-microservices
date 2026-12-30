@@ -4,7 +4,7 @@
 
 ## Resume here
 
-**Current: AWS Phase 1 — S3 avatars in Java.** The phases below are the full plan; this checklist is the learner's place in it.
+**Current: Phase 2 preview — IAM for S3 avatars.** Switch to one AWS deliverable per lesson with hints; review the whole artifact together. Phase 1's remaining orphan recovery and sandbox run are deferred, not verified. Complete Phase 0 before cloud provisioning.
 
 - [x] Define `avatarKey(id, ext)` on `UserService` and use it for upload, deletion, and download. The module compiled after this change.
 - [x] Upload the new picture before deleting other extensions. Verified in `UserService.storeAvatar`: `putObject` comes before the delete loop.
@@ -22,11 +22,21 @@
 - [x] Verified by inspection: `storeAvatar` captures `previousAvatarKey` immediately after loading the user, before the new upload or key assignment.
 - [x] Step 13b verified by inspection: after `save`, the guard compares `previousAvatarKey` with the new key already assigned to `user`; only the old key is deleted, and an SDK cleanup failure is logged without a second lookup.
 - [x] Step 13c verified by inspection: `storeAvatar` captures `hadLegacyAvatar` from the original URL and key before either is changed.
-- [ ] **Next (13d): clean up legacy keys after a successful save.** Add an `else if (hadLegacyAvatar)` to the existing cleanup block. For each supported legacy extension, delete only `avatarKey(id, extension)`; catch and log `SdkException` per key so cleanup does not fail the upload.
+- [x] Step 13d verified by inspection: after save, legacy cleanup and stored-key cleanup are sibling branches. First uploads skip both; all paths reach the same success return unless an unhandled error occurs.
+- [x] Step 14a verified by inspection: `storeAvatar` generates `key` once before the upload `try` and uses the same value for S3 and the user entity.
+- [x] Step 14b verified by inspection: the save block catches `RuntimeException`, logs the user ID and key, and rethrows before cleanup.
+- [x] Reviewed `infra/aws/iam/avatar-access.json` by inspection: the allow statement lists PutObject, GetObject and DeleteObject only on `arn:aws:s3:::your-bucket-name/avatars/*`.
+- [x] The learner shared a successful `GetCallerIdentity` result for the project IAM user. Authentication succeeded; this does not establish permission to run the simulator.
+- [x] **IAM simulation:** learner shared per-resource results for `s3:GetObject`: `avatars/7/photo.png` → `allowed`; `backups/data.sql` → `implicitDeny`. This verifies the custom policy in isolation, not live access or policy attachment.
+- [x] CDK initialization verified by inspection: `infra/aws/cdk/` contains `cdk.json`, installed dependencies and the generated TypeScript stack. The stack still has only commented examples.
+- [x] Verified by inspection: `CdkStack` defines `AvatarBucket` with `s3.BlockPublicAccess.BLOCK_ALL`.
+- [x] Local synthesis succeeded. `cdk.out/CdkStack.template.json` contains an `AWS::S3::Bucket` with all four public-access block flags true. This verifies the template, not deployment.
+- [x] Verified in the stack and synthesized template: versioning is enabled; `ExpireOldAvatarVersions` applies to `avatars/` with `NoncurrentDays: 30`; all four public-access blocks remain enabled.
+- [ ] **Next: output the generated bucket name.** In `lib/cdk-stack.ts`, keep a reference to the existing bucket and add a `CfnOutput` named `AvatarBucketName` using its `bucketName`. Look for a `Ref` to the bucket in the template's `Outputs`; the deployed value can later supply `AVATAR_S3_BUCKET`.
 
-**How to resume:** ask “Continue AWS Phase 1.” Check the method above before giving the next hint. After each reviewed edit, move the checkpoint forward by one step. The list below is the plan, not a batch of assignments.
+**How to resume:** ask “Continue my AWS lab.” Inspect the current artifact first. Give one useful AWS outcome per lesson rather than pausing for each line, and update this checkpoint after review.
 
-**Full track:** 0 sandbox & billing → **1 S3 avatars (current)** → 2 private storage with CDK and IAM → 3 VPC networking → 4 containers and PostgreSQL on ECS/RDS → 5 HTTPS blog deployment → 6 reliable events and caching → 7 automated releases and observability → 8 recovery and cost control. Phase 0 can wait while you edit Java locally; complete it before creating sandbox resources.
+**Full track:** 0 sandbox & billing → 1 S3 avatars → **2 private storage with CDK and IAM (current preview)** → 3 VPC networking → 4 containers and PostgreSQL on ECS/RDS → 5 HTTPS blog deployment → 6 reliable events and caching → 7 automated releases and observability → 8 recovery and cost control. Phase 0 can wait while you edit locally; complete it before creating sandbox resources.
 
 **Read this before building.** Use the phase headings as milestones and numbered items as lessons. A lesson describes a deliverable, not the amount of code to write in one sitting. Split it into smaller edits as needed. Only checked items under **Resume here** are verified learner progress. File names for future stacks and scripts are proposed locations, not files you should already have.
 

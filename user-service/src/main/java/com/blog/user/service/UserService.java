@@ -75,10 +75,11 @@ public class UserService {
             case "image/webp" -> "webp";
             default -> throw new InvalidFileException("Unsupported file type: " + file.getContentType());
         };
+        String key = newAvatarKey(id, ext);
+
         try {
 
             // Upload to S3 bucket
-            String key = newAvatarKey(id, ext);
             s3Client.putObject(builder -> builder.bucket(avatarS3Bucket).key(key).contentType(file.getContentType()).build(),
                     RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
             user.setAvatarObjectKey(key);
@@ -88,16 +89,31 @@ public class UserService {
         }
         log.info("setAvatarUrl {}", hadLegacyAvatar);
         user.setAvatarUrl("/api/users/" + id + "/avatar");
-        User saved = userRepository.save(user);
-        //clean
-        if (previousAvatarKey != null && !previousAvatarKey.equals(user.getAvatarObjectKey())) {
+        User saved;
+        try {
+
+
+            saved = userRepository.save(user);
+        } catch (RuntimeException  e) {
+            log.warn("Could not confirm avatar save for user {} and S3 key {}", id, key, e);
+            throw e;
+        }
+        if (hadLegacyAvatar) {
+            for (String legacyExt : List.of("jpg", "png", "gif", "webp")) {
+                try {
+                    s3Client.deleteObject(builder -> builder.bucket(avatarS3Bucket).key(avatarKey(id, legacyExt)).build());
+                    log.info("Deleted legacy avatar from S3 for user id: {}", id);
+                } catch (SdkException e) {
+                    log.warn("Avatar saved, but cleanup failed for user {} and key {}", id, avatarKey(id, legacyExt), e);
+                }
+            }
+        } else if (previousAvatarKey != null && !previousAvatarKey.equals(saved.getAvatarObjectKey())) {
             try {
                 s3Client.deleteObject(builder -> builder.bucket(avatarS3Bucket).key(previousAvatarKey).build());
                 log.info("Deleted previous avatar from S3 for user id: {}", id);
             } catch (SdkException e) {
                 log.warn("Avatar saved, but cleanup failed for user {} and key {}", id, previousAvatarKey, e);
             }
-
         }
 
         log.info("Avatar stored successfully for user id: {}", id);
