@@ -4,7 +4,7 @@
 
 ## Resume here
 
-**Current: Phase 2 preview — IAM for S3 avatars.** Switch to one AWS deliverable per lesson with hints; review the whole artifact together. Phase 1's remaining orphan recovery and sandbox run are deferred, not verified. Complete Phase 0 before cloud provisioning.
+**Current: Java + DynamoDB — a reader’s bookmark list.** The avatar lessons are closed. Teach a new product feature, with the learner writing Java and using the AWS console for resources. CDK is not part of this lab.
 
 - [x] Define `avatarKey(id, ext)` on `UserService` and use it for upload, deletion, and download. The module compiled after this change.
 - [x] Upload the new picture before deleting other extensions. Verified in `UserService.storeAvatar`: `putObject` comes before the delete loop.
@@ -28,15 +28,16 @@
 - [x] Reviewed `infra/aws/iam/avatar-access.json` by inspection: the allow statement lists PutObject, GetObject and DeleteObject only on `arn:aws:s3:::your-bucket-name/avatars/*`.
 - [x] The learner shared a successful `GetCallerIdentity` result for the project IAM user. Authentication succeeded; this does not establish permission to run the simulator.
 - [x] **IAM simulation:** learner shared per-resource results for `s3:GetObject`: `avatars/7/photo.png` → `allowed`; `backups/data.sql` → `implicitDeny`. This verifies the custom policy in isolation, not live access or policy attachment.
-- [x] CDK initialization verified by inspection: `infra/aws/cdk/` contains `cdk.json`, installed dependencies and the generated TypeScript stack. The stack still has only commented examples.
-- [x] Verified by inspection: `CdkStack` defines `AvatarBucket` with `s3.BlockPublicAccess.BLOCK_ALL`.
-- [x] Local synthesis succeeded. `cdk.out/CdkStack.template.json` contains an `AWS::S3::Bucket` with all four public-access block flags true. This verifies the template, not deployment.
-- [x] Verified in the stack and synthesized template: versioning is enabled; `ExpireOldAvatarVersions` applies to `avatars/` with `NoncurrentDays: 30`; all four public-access blocks remain enabled.
-- [ ] **Next: output the generated bucket name.** In `lib/cdk-stack.ts`, keep a reference to the existing bucket and add a `CfnOutput` named `AvatarBucketName` using its `bucketName`. Look for a `Ref` to the bucket in the template's `Outputs`; the deployed value can later supply `AVATAR_S3_BUCKET`.
+- [x] Optional CDK implementation complete and verified locally: private versioned bucket, 30-day noncurrent expiry under `avatars/`, explicit retention, an unattached bucket-scoped avatar policy, and `AvatarBucketName` output. TypeScript and offline synth passed. Live deployment and app cutover were skipped by choice; the current bucket remains in use.
+- [x] Console IAM: the project IAM user has `blog-avatars-s3-access`, `s3-get-avatar`, and AWS-managed `AdministratorAccess`. Per-key policy simulation verified `avatars/` allowed and an outside key denied in the custom policy alone.
+- [x] Java avatar implementation reviewed: Spring creates `S3Client`, uploads unique keys under `avatars/{id}/{uuid}.{ext}`, stores the key on `User`, reads the stored key first, retains legacy flat-key fallback, and limits upload size/types.
+- [x] Reviewed the DynamoDB SDK dependency and the `BookmarkRepository` constructor. No `save` method yet. Learner's console showed `Bookmarks` creating in `us-east-1` with a String `userId` partition key and no sort key.
+- [x] Learner's console showed `Bookmarks` active in `us-east-1`; keep its String `userId` partition key and no sort key. Model one item per reader with a `postIds` Number Set for this small lab.
+- [ ] **Next: implement `BookmarkRepository.save(long userId, long postId)`** with `updateItem` on `Bookmarks`: send `userId` as a DynamoDB String and atomically `ADD` a singleton Number Set to `postIds`. Repeated saves keep one copy. Use the table's region when wiring the client.
 
 **How to resume:** ask “Continue my AWS lab.” Inspect the current artifact first. Give one useful AWS outcome per lesson rather than pausing for each line, and update this checkpoint after review.
 
-**Full track:** 0 sandbox & billing → 1 S3 avatars → **2 private storage with CDK and IAM (current preview)** → 3 VPC networking → 4 containers and PostgreSQL on ECS/RDS → 5 HTTPS blog deployment → 6 reliable events and caching → 7 automated releases and observability → 8 recovery and cost control. Phase 0 can wait while you edit locally; complete it before creating sandbox resources.
+**Full track:** sandbox & billing → S3 avatars and IAM → **DynamoDB bookmarks (current)** → VPC networking → ECS/RDS → HTTPS deployment → reliable events and caching → releases and observability → recovery and cost control. Use the console for infrastructure labs; the CDK sections below are optional reference. Complete Phase 0 before creating sandbox resources.
 
 **Read this before building.** Use the phase headings as milestones and numbered items as lessons. A lesson describes a deliverable, not the amount of code to write in one sitting. Split it into smaller edits as needed. Only checked items under **Resume here** are verified learner progress. File names for future stacks and scripts are proposed locations, not files you should already have.
 

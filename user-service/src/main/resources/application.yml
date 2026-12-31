@@ -1,6 +1,8 @@
 app:
   avatar:
     s3-bucket: ${AVATAR_S3_BUCKET:blog-microservices-avatars-29shobhitsingh}
+  bookmark:
+    dynamodb-table: ${BOOKMARK_DYNAMODB_TABLE:Bookmarks}
 spring:
   application:
     name: user-service

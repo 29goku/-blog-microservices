@@ -5,6 +5,7 @@ import com.blog.user.entity.User;
 import com.blog.user.exception.InvalidFileException;
 import com.blog.user.exception.UserAlreadyExistsException;
 import com.blog.user.exception.UserNotFoundException;
+import com.blog.user.repository.BookmarkRepository;
 import com.blog.user.repository.UserRepository;
 
 import java.io.IOException;
@@ -25,12 +26,12 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
-import static jdk.jfr.internal.Logger.log;
 
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
+    private final BookmarkRepository bookmarkRepository;
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
     private final PasswordEncoder passwordEncoder;
 
@@ -41,10 +42,17 @@ public class UserService {
     private String avatarS3Bucket;
     private final S3Client s3Client;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, S3Client s3Client) {
+
+    public UserService(UserRepository userRepository, BookmarkRepository bookmarkRepository, PasswordEncoder passwordEncoder, S3Client s3Client) {
         this.userRepository = userRepository;
+        this.bookmarkRepository = bookmarkRepository;
         this.passwordEncoder = passwordEncoder;
         this.s3Client = s3Client;
+    }
+
+    public void bookmarkPost(long userId, long postId) {
+        bookmarkRepository.save(userId, postId);
+
     }
 
     private String avatarKey(Long id, String ext) {

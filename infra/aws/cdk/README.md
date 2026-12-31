@@ -1,8 +1,8 @@
-# Welcome to your CDK TypeScript project
+# Blog avatar storage
 
-This is a blank project for CDK development with TypeScript.
+`CdkStack` defines a private, versioned bucket with a CloudFormation-generated name. If deployed, use the `AvatarBucketName` stack output as the value of `AVATAR_S3_BUCKET`. The stack does not import an existing bucket or switch the application's configuration.
 
-The `cdk.json` file tells the CDK Toolkit how to execute your app.
+The bucket is retained on stack deletion or bucket replacement. Its lifecycle rule expires only noncurrent versions under `avatars/` after 30 days. The customer-managed policy permits getting, putting, and deleting objects under that prefix; it grants no access until attached to an identity.
 
 ## Useful commands
 
