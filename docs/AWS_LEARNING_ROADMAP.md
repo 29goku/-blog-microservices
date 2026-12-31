@@ -33,7 +33,10 @@
 - [x] Java avatar implementation reviewed: Spring creates `S3Client`, uploads unique keys under `avatars/{id}/{uuid}.{ext}`, stores the key on `User`, reads the stored key first, retains legacy flat-key fallback, and limits upload size/types.
 - [x] Reviewed the DynamoDB SDK dependency and the `BookmarkRepository` constructor. No `save` method yet. Learner's console showed `Bookmarks` creating in `us-east-1` with a String `userId` partition key and no sort key.
 - [x] Learner's console showed `Bookmarks` active in `us-east-1`; keep its String `userId` partition key and no sort key. Model one item per reader with a `postIds` Number Set for this small lab.
-- [ ] **Next: implement `BookmarkRepository.save(long userId, long postId)`** with `updateItem` on `Bookmarks`: send `userId` as a DynamoDB String and atomically `ADD` a singleton Number Set to `postIds`. Repeated saves keep one copy. Use the table's region when wiring the client.
+- [x] Verified by inspection: `UserService.bookmarkPost(userId, postId)` delegates to `bookmarkRepository.save(userId, postId)`; constructor injection wires `BookmarkRepository` and `DynamoDbClient` correctly, matching the `s3Client` pattern.
+- [x] Verified by inspection: `app.bookmark.dynamodb-table` is configured in `application.yml` alongside `app.avatar.s3-bucket`, with an env var and a `Bookmarks` default.
+- [x] Verified by inspection: `BookmarkRepository.save` builds an `updateItem` request — `.key(...)` sends `userId` as a String matching the table's partition key, `.updateExpression("ADD postIds :postId")` with `.expressionAttributeValues` sending `:postId` as a singleton Number Set (`.ns(...)`). This matches the one-item-per-reader design and should compile and run correctly; not yet exercised against the live table.
+- [ ] **Next: expose `bookmarkPost` through a controller endpoint** (no "bookmark" route exists yet in `UserController`/`AuthController`). Decide the route shape (e.g. `POST /api/users/{userId}/bookmarks/{postId}`), add the mapping, and call `userService.bookmarkPost(...)`. Then try it against the live `Bookmarks` table to confirm the `ADD` actually lands.
 
 **How to resume:** ask “Continue my AWS lab.” Inspect the current artifact first. Give one useful AWS outcome per lesson rather than pausing for each line, and update this checkpoint after review.
 
